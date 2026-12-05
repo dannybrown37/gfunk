@@ -39,7 +39,7 @@ jobs:
         run: uv run --with ruff ruff format --check --config .ruff.toml src tests
 
       - name: Type-check
-        run: uv run --with mypy mypy
+        run: uv run --with ty ty check
 
       - name: Test
         run: uv run pytest -q --cov --cov-report json

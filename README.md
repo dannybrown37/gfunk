@@ -6,7 +6,7 @@
 [![python](https://img.shields.io/badge/python-3.13+-3776AB?logo=python&logoColor=white)](https://python.org)
 [![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![code style: ruff](https://img.shields.io/badge/code%20style-ruff-D7FF64?logo=ruff&logoColor=D7FF64)](https://docs.astral.sh/ruff/)
-[![types: mypy](https://img.shields.io/badge/types-mypy-blue)](http://mypy-lang.org/)
+[![types: ty](https://img.shields.io/badge/types-ty-blue)](https://docs.astral.sh/ty/)
 
 A CLI/TUI and MCP server with a G-Funk vibe. Google-only by design.
 

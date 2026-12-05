@@ -158,7 +158,6 @@ class DubsApp(App[tuple[dict[str, Any], str] | None]):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.title = self.TITLE
         self.query_one(ListView).focus()
 
     def _visible_rows(self) -> list[dict[str, Any]]:

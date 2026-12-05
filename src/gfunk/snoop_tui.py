@@ -326,7 +326,6 @@ class SnoopApp(App[None]):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.title = self.TITLE
         self._load()
         self.query_one(ListView).focus()
 
