@@ -3,7 +3,7 @@ import json
 import sys
 import webbrowser
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, UTC
@@ -492,7 +492,7 @@ def emit_table(rows: list[dict[str, str]], replay: str) -> int:
 
 
 @contextmanager
-def status(message: str) -> Iterator[None]:
+def status(message: str) -> Generator[None]:
     """Say what the wait is for.
 
     Silent network work is indistinguishable from a hang."""

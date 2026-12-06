@@ -192,12 +192,18 @@ def test_token_is_never_on_disk_with_loose_permissions(
     modes_at_write: list[int | None] = []
     real_write_text = Path.write_text
 
-    def spy(self: Path, *args: object, **kwargs: object) -> int:
+    def spy(
+        self: Path,
+        data: str,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> int:
         if self == token_path:
             modes_at_write.append(
                 stat.S_IMODE(self.stat().st_mode) if self.exists() else None
             )
-        return real_write_text(self, *args, **kwargs)  # type: ignore[arg-type]
+        return real_write_text(self, data, encoding, errors, newline)
 
     monkeypatch.setattr(Path, "write_text", spy)
     previous = os.umask(0o022)

@@ -328,7 +328,6 @@ class HollaApp(App[None]):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.title = self.TITLE
         self.query_one(ListView).focus()
 
     def _sorted_labels(self) -> list[dict[str, Any]]:
@@ -545,12 +544,13 @@ class HollaApp(App[None]):
         if message is None:
             return
 
+        message_id = str(message["id"])
+
         def handle_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
             if not confirmed:
                 return
-            message_id = str(message["id"])
             self._workspace.gmail_trash_message(message_id)
-            self._messages = [m for m in self._messages if m["id"] != message["id"]]
+            self._messages = [m for m in self._messages if str(m["id"]) != message_id]
             self._preview_cache.pop(message_id, None)
             self._show_messages()
             self.notify("Trashed.")
@@ -576,11 +576,13 @@ class HollaApp(App[None]):
             )
             return
 
+        label_id = label["id"]
+
         def handle_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
             if not confirmed:
                 return
-            self._workspace.gmail_delete_label(label["id"])
-            self._labels = [item for item in self._labels if item["id"] != label["id"]]
+            self._workspace.gmail_delete_label(label_id)
+            self._labels = [item for item in self._labels if item["id"] != label_id]
             self._show_labels()
             self.notify("Label deleted.")
 

@@ -1,6 +1,6 @@
 # gfunk
 
-CLI and MCP server for Google Workspace. Python 3.13+, uv, strict mypy.
+CLI and MCP server for Google Workspace. Python 3.13+, uv, ty.
 
 ## Quick reference
 
@@ -19,14 +19,14 @@ uv run gfunk --version        # smoke test
 - **MCP server:** mcp library, stdio transport (src/gfunk/mothership.py)
 - **Auth:** Google OAuth2 Desktop flow, token cached at ~/.config/gfunk/
 - **Cache:** SQLite at ~/.local/share/gfunk/cache.db
-- **Linting:** ruff (strict rule set in .ruff.toml), mypy strict
+- **Linting:** ruff (strict rule set in .ruff.toml), ty
 - **Tests:** pytest + pytest-xdist (`-n 6`)
 
 ## Layout
 
 - `src/gfunk/` — all source
 - `tests/` — one test file per module, named `test_<module>.py` or `test_cli_<command>.py`
-- `pyproject.toml` — deps, mypy config, commitizen config
+- `pyproject.toml` — deps, ty config, commitizen config
 - `.ruff.toml` — linter/formatter rules
 - `.pre-commit-config.yaml` — full hook suite
 
@@ -35,7 +35,7 @@ uv run gfunk --version        # smoke test
 - Every subcommand has exactly two names: one flavorful, one literal (e.g. `vibe` / `sheet`, `mothership` / `mcp`). No more, no less.
 - Commit messages follow Conventional Commits (commitizen enforced).
 - No comments unless the "why" is non-obvious.
-- Type hints on all function signatures (mypy strict).
+- Type hints on all function signatures (checked by ty).
 - Tests use synthetic fixtures only — never real customer data, names, or IDs.
 - `block-private-terms` pre-commit hook catches PII in fixtures.
 
