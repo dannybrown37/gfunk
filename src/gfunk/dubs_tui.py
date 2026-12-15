@@ -7,7 +7,7 @@ at which point it is no longer a duplicate and disappears from the list.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
@@ -45,6 +45,7 @@ class ActionScreen(ModalScreen[str | None]):
         Binding("escape", "dismiss_none", "back", show=False),
     ]
 
+    @override
     def compose(self) -> ComposeResult:
         yield OptionList(*ACTIONS, id="actions")
         yield Footer()
@@ -70,6 +71,7 @@ class ConfirmScreen(ModalScreen[bool]):
         super().__init__()
         self._message = message
 
+    @override
     def compose(self) -> ComposeResult:
         yield Static(f"{self._message} [y/n]")
         yield Footer()
@@ -150,6 +152,7 @@ class DubsApp(App[tuple[dict[str, Any], str] | None]):
         self._workspace = workspace
         self._query = ""
 
+    @override
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical():
@@ -279,7 +282,7 @@ class DubsApp(App[tuple[dict[str, Any], str] | None]):
 
     def _confirm_delete(self, row: dict[str, Any]) -> None:
         def on_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
-            if not confirmed:
+            if confirmed is not True:
                 return
             assert self._workspace is not None
             self._workspace.trash(row["id"])
@@ -296,7 +299,7 @@ class DubsApp(App[tuple[dict[str, Any], str] | None]):
         others = [r for r in self._group_members(row) if r.get("id") != row.get("id")]
 
         def on_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
-            if not confirmed:
+            if confirmed is not True:
                 return
             assert self._workspace is not None
             for other in others:

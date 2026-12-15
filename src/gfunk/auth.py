@@ -71,6 +71,14 @@ def token_state(
     return "refreshable" if creds.expired and creds.refresh_token else "stale"
 
 
+def _as_credentials(obj: object) -> Credentials:
+    """google-auth's loaders are untyped, so check what came back."""
+    if not isinstance(obj, Credentials):
+        msg = f"Expected OAuth user credentials, got {type(obj).__name__}"
+        raise TypeError(msg)
+    return obj
+
+
 def authorize_prompt() -> str:
     """A one-click link; the raw URL only where clicking is impossible anyway."""
     link = hyperlink("Authorize gfunk in Google", "{url}")
@@ -94,12 +102,14 @@ def get_down(
         if _scopes_changed(token_path, scopes):
             token_path.unlink()
         else:
-            creds = Credentials.from_authorized_user_file(str(token_path), scopes)
+            creds = _as_credentials(
+                Credentials.from_authorized_user_file(str(token_path), scopes)
+            )
 
-    if creds and creds.valid:
+    if creds is not None and creds.valid:
         return creds
 
-    if creds and creds.expired and creds.refresh_token:
+    if creds is not None and creds.expired and creds.refresh_token:
         creds.refresh(Request())
     else:
         kind = classify(client_secrets)
@@ -107,10 +117,12 @@ def get_down(
             raise MissingClientSecretsError(diagnose(kind, client_secrets))
         flow = InstalledAppFlow.from_client_secrets_file(str(client_secrets), scopes)
         register_browser()
-        creds = flow.run_local_server(
-            port=0,
-            authorization_prompt_message=authorize_prompt(),
-            success_message="gfunk is signed in. Close this tab.",
+        creds = _as_credentials(
+            flow.run_local_server(
+                port=0,
+                authorization_prompt_message=authorize_prompt(),
+                success_message="gfunk is signed in. Close this tab.",
+            )
         )
 
     token_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)

@@ -87,7 +87,7 @@ def test_console_urls_without_a_project_stay_usable() -> None:
 def test_walkthrough_is_numbered_and_carries_every_url() -> None:
     steps = walkthrough("proj-1")
     assert [step.number for step in steps] == list(range(1, len(steps) + 1))
-    linked = {step.url for step in steps if step.url}
+    linked = {step.url for step in steps if step.url is not None}
     assert set(console_urls("proj-1").values()) <= linked
 
 

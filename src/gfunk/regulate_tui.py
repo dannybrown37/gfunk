@@ -7,7 +7,7 @@ covers it.
 
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
@@ -25,6 +25,9 @@ from textual.widgets import (
 
 from gfunk.browser import open_in_browser
 from gfunk.regulate import EXPOSURE_LABELS
+
+if TYPE_CHECKING:
+    from gfunk.workspace import Workspace
 
 ACTIONS = ["Open in browser", "Move", "Delete", "Revoke access", "Change permissions"]
 NO_FOLDER = "(no folder)"
@@ -60,6 +63,7 @@ class ActionScreen(ModalScreen[str | None]):
         Binding("escape", "dismiss_none", "back", show=False),
     ]
 
+    @override
     def compose(self) -> ComposeResult:
         yield OptionList(*ACTIONS, id="actions")
         yield Footer()
@@ -85,6 +89,7 @@ class ConfirmDeleteScreen(ModalScreen[bool]):
         super().__init__()
         self._name = name
 
+    @override
     def compose(self) -> ComposeResult:
         yield Static(f"Trash '{self._name}'? This cannot be undone from here. [y/n]")
         yield Footer()
@@ -107,6 +112,7 @@ class ConfirmRevokeScreen(ModalScreen[bool]):
         super().__init__()
         self._name = name
 
+    @override
     def compose(self) -> ComposeResult:
         yield Static(
             f"Revoke all access to '{self._name}'? "
@@ -187,12 +193,13 @@ class RegulateApp(App[tuple[dict[str, Any], str] | None]):
         Binding("q", "quit", "quit"),
     ]
 
-    def __init__(self, rows: list[dict[str, Any]], workspace: Any) -> None:
+    def __init__(self, rows: list[dict[str, Any]], workspace: Workspace) -> None:
         super().__init__()
         self._rows = rows
         self._workspace = workspace
         self._query = ""
 
+    @override
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical():
@@ -308,7 +315,7 @@ class RegulateApp(App[tuple[dict[str, Any], str] | None]):
 
     def _confirm_delete(self, row: dict[str, Any]) -> None:
         def on_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
-            if not confirmed:
+            if confirmed is not True:
                 return
             self._workspace.trash(row["id"])
             self._rows = [r for r in self._rows if r.get("id") != row.get("id")]
@@ -319,7 +326,7 @@ class RegulateApp(App[tuple[dict[str, Any], str] | None]):
 
     def _confirm_revoke(self, row: dict[str, Any]) -> None:
         def on_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
-            if not confirmed:
+            if confirmed is not True:
                 return
             for permission_id in row.get("permission_ids", []):
                 self._workspace.revoke(row["id"], permission_id)

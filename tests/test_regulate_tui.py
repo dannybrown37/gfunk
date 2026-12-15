@@ -64,7 +64,7 @@ def test_group_by_folder_defaults_untagged_rows() -> None:
 
 def test_folder_headers_are_not_selectable() -> None:
     async def run() -> bool:
-        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=None)
+        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=MagicMock())
         async with app.run_test() as pilot:
             await pilot.pause()
             list_view = app.query_one(ListView)
@@ -76,7 +76,7 @@ def test_folder_headers_are_not_selectable() -> None:
 
 def test_slash_filters_the_visible_rows() -> None:
     async def run() -> int:
-        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=None)
+        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=MagicMock())
         async with app.run_test() as pilot:
             await pilot.press("/")
             await pilot.press(*"reports")
@@ -89,7 +89,7 @@ def test_slash_filters_the_visible_rows() -> None:
 
 def test_capital_o_opens_the_highlighted_row_without_exiting() -> None:
     async def run() -> tuple[bool, int]:
-        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=None)
+        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=MagicMock())
         with patch("gfunk.regulate_tui.open_in_browser") as opened:
             async with app.run_test() as pilot:
                 await pilot.pause()
@@ -104,8 +104,9 @@ def test_capital_o_opens_the_highlighted_row_without_exiting() -> None:
 
 
 def test_capital_d_trashes_the_row_after_pressing_y() -> None:
-    async def run() -> tuple[bool, int]:
-        ws = MagicMock()
+    ws = MagicMock()
+
+    async def run() -> int:
         app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=ws)
         async with app.run_test() as pilot:
             await pilot.pause()
@@ -113,17 +114,17 @@ def test_capital_d_trashes_the_row_after_pressing_y() -> None:
             await pilot.pause()
             await pilot.press("y")
             await pilot.pause()
-            rows = app.query_one(ListView).query(RowItem)
-            return ws.trash.called, len(rows)
+            return len(app.query_one(ListView).query(RowItem))
 
-    trashed, row_count = asyncio.run(run())
-    assert trashed is True
+    row_count = asyncio.run(run())
+    ws.trash.assert_called()
     assert row_count == 1
 
 
 def test_capital_d_cancelled_leaves_the_row() -> None:
-    async def run() -> tuple[bool, int]:
-        ws = MagicMock()
+    ws = MagicMock()
+
+    async def run() -> int:
         app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=ws)
         async with app.run_test() as pilot:
             await pilot.pause()
@@ -131,17 +132,17 @@ def test_capital_d_cancelled_leaves_the_row() -> None:
             await pilot.pause()
             await pilot.press("escape")
             await pilot.pause()
-            rows = app.query_one(ListView).query(RowItem)
-            return ws.trash.called, len(rows)
+            return len(app.query_one(ListView).query(RowItem))
 
-    trashed, row_count = asyncio.run(run())
-    assert trashed is False
+    row_count = asyncio.run(run())
+    ws.trash.assert_not_called()
     assert row_count == 2
 
 
 def test_capital_r_revokes_the_row_after_pressing_y() -> None:
-    async def run() -> tuple[bool, int]:
-        ws = MagicMock()
+    ws = MagicMock()
+
+    async def run() -> int:
         app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=ws)
         async with app.run_test() as pilot:
             await pilot.pause()
@@ -149,11 +150,10 @@ def test_capital_r_revokes_the_row_after_pressing_y() -> None:
             await pilot.pause()
             await pilot.press("y")
             await pilot.pause()
-            rows = app.query_one(ListView).query(RowItem)
-            return ws.revoke.called, len(rows)
+            return len(app.query_one(ListView).query(RowItem))
 
-    revoked, row_count = asyncio.run(run())
-    assert revoked is True
+    row_count = asyncio.run(run())
+    ws.revoke.assert_called()
     assert row_count == 1
 
 
@@ -175,8 +175,9 @@ def test_capital_r_revokes_every_permission_id_on_the_row() -> None:
 
 
 def test_capital_r_cancelled_leaves_the_row() -> None:
-    async def run() -> tuple[bool, int]:
-        ws = MagicMock()
+    ws = MagicMock()
+
+    async def run() -> int:
         app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=ws)
         async with app.run_test() as pilot:
             await pilot.pause()
@@ -184,11 +185,10 @@ def test_capital_r_cancelled_leaves_the_row() -> None:
             await pilot.pause()
             await pilot.press("escape")
             await pilot.pause()
-            rows = app.query_one(ListView).query(RowItem)
-            return ws.revoke.called, len(rows)
+            return len(app.query_one(ListView).query(RowItem))
 
-    revoked, row_count = asyncio.run(run())
-    assert revoked is False
+    row_count = asyncio.run(run())
+    ws.revoke.assert_not_called()
     assert row_count == 2
 
 
@@ -196,7 +196,7 @@ def test_enter_opens_action_menu() -> None:
     async def run() -> bool:
         from gfunk.regulate_tui import ActionScreen
 
-        app = RegulateApp([SHARED_FILE], workspace=None)
+        app = RegulateApp([SHARED_FILE], workspace=MagicMock())
         async with app.run_test() as pilot:
             await pilot.pause()
             await pilot.press("enter")
@@ -208,7 +208,7 @@ def test_enter_opens_action_menu() -> None:
 
 def test_gg_scrolls_to_top() -> None:
     async def run() -> int | None:
-        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=None)
+        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=MagicMock())
         async with app.run_test() as pilot:
             await pilot.pause()
             await pilot.press("j", "j")
@@ -224,7 +224,7 @@ def test_gg_scrolls_to_top() -> None:
 
 def test_shift_g_scrolls_to_bottom() -> None:
     async def run() -> int | None:
-        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=None)
+        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=MagicMock())
         async with app.run_test() as pilot:
             await pilot.pause()
             await pilot.press("G")
@@ -238,7 +238,7 @@ def test_shift_g_scrolls_to_bottom() -> None:
 
 def test_escape_with_no_filter_quits() -> None:
     async def run() -> bool:
-        app = RegulateApp([SHARED_FILE], workspace=None)
+        app = RegulateApp([SHARED_FILE], workspace=MagicMock())
         async with app.run_test() as pilot:
             await pilot.pause()
             await pilot.press("escape")
@@ -250,7 +250,7 @@ def test_escape_with_no_filter_quits() -> None:
 
 def test_escape_clears_the_filter() -> None:
     async def run() -> int:
-        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=None)
+        app = RegulateApp([SHARED_FILE, OTHER_FILE], workspace=MagicMock())
         async with app.run_test() as pilot:
             await pilot.press("/")
             await pilot.press(*"reports")

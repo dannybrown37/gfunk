@@ -19,7 +19,7 @@ uv run gfunk --version        # smoke test
 - **MCP server:** mcp library, stdio transport (src/gfunk/mothership.py)
 - **Auth:** Google OAuth2 Desktop flow, token cached at ~/.config/gfunk/
 - **Cache:** SQLite at ~/.local/share/gfunk/cache.db
-- **Linting:** ruff (strict rule set in .ruff.toml), ty
+- **Linting:** ruff (strict rule set in .ruff.toml), ty (every rule at error)
 - **Tests:** pytest + pytest-xdist (`-n 6`)
 
 ## Layout

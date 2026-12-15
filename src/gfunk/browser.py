@@ -4,7 +4,7 @@ import subprocess
 import sys
 import webbrowser
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
 PROC_VERSION = Path("/proc/version")
 RUNDLL32 = "/mnt/c/Windows/System32/rundll32.exe"
@@ -27,7 +27,8 @@ def under_wsl(proc_version: Path = PROC_VERSION) -> bool:
 class WindowsBrowser(webbrowser.BaseBrowser):
     """WSL has no browser; Windows does, and Start-Process reaches it."""
 
-    def open(self, url: str, new: int = 0, autoraise: bool = True) -> bool:  # noqa: ARG002, FBT001, FBT002
+    @override
+    def open(self, url: str, new: int = 0, autoraise: bool = True) -> bool:
         for argv in self.commands(url):
             try:
                 done = subprocess.run(argv, capture_output=True, check=False)  # noqa: S603
@@ -56,7 +57,7 @@ def register() -> None:
 def hyperlink(text: str, url: str, *, supported: bool | None = None) -> str:
     """OSC 8: one clickable link, immune to however the terminal wraps the URL."""
     if supported is None:
-        supported = sys.stdout.isatty()
+        supported = bool(sys.stdout.isatty())
     if not supported:
         return url
     return f"\x1b]8;;{url}\x1b\\{text}\x1b]8;;\x1b\\"

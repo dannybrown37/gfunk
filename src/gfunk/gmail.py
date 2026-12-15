@@ -10,7 +10,7 @@ import email.policy
 import re
 from datetime import UTC, datetime
 from html.parser import HTMLParser
-from typing import Any
+from typing import Any, override
 
 BLOCK_TAGS = frozenset({"br", "p", "div", "tr", "li"})
 SKIPPED_TAGS = frozenset({"script", "style"})
@@ -124,20 +124,23 @@ class _TextExtractor(HTMLParser):
         self._chunks: list[str] = []
         self._skipping = False
 
+    @override
     def handle_starttag(
         self,
         tag: str,
-        attrs: list[tuple[str, str | None]],  # noqa: ARG002
+        attrs: list[tuple[str, str | None]],
     ) -> None:
         if tag in SKIPPED_TAGS:
             self._skipping = True
         elif tag in BLOCK_TAGS:
             self._chunks.append("\n")
 
+    @override
     def handle_endtag(self, tag: str) -> None:
         if tag in SKIPPED_TAGS:
             self._skipping = False
 
+    @override
     def handle_data(self, data: str) -> None:
         if not self._skipping:
             self._chunks.append(data)
