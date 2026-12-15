@@ -8,7 +8,7 @@ to open in Google Calendar.
 from __future__ import annotations
 
 import webbrowser
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
@@ -163,6 +163,7 @@ class GrindApp(App[None]):
         self._start_date = start_date
         self._num_days = num_days
 
+    @override
     def compose(self) -> ComposeResult:
         yield Header()
         yield ListView()

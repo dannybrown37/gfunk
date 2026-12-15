@@ -47,7 +47,7 @@ def _servers_key(client: str) -> str:
 
 def _build_entry(client: str, tools: str | None = None) -> dict[str, Any]:
     entry = dict(SERVER_ENTRY)
-    if tools:
+    if tools is not None:
         entry = {**entry, "args": [*entry["args"], "--tools", tools]}
     if client == "copilot":
         entry["type"] = "stdio"

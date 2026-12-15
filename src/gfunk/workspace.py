@@ -336,18 +336,18 @@ class Workspace:
                 parent
                 for fid in pending
                 for _, parent in (info[fid],)
-                if parent and parent != "root" and parent not in info
+                if parent is not None and parent != "root" and parent not in info
             }
 
         def path_for(fid: str) -> str:
             parts: list[str] = []
             current: str | None = fid
             seen: set[str] = set()
-            while current and current != "root" and current not in seen:
+            while current is not None and current != "root" and current not in seen:
                 seen.add(current)
-                name, parent = info.get(current, (current, None))
+                entry = info.get(current)
+                name, current = (current, None) if entry is None else entry
                 parts.append(name)
-                current = parent
             parts.append("My Drive")
             return "/".join(reversed(parts))
 
@@ -541,7 +541,7 @@ class Workspace:
 
     def _gmail_list_message_ids(self, label: str | None, limit: int) -> list[str]:
         list_kwargs: dict[str, Any] = {"userId": "me", "maxResults": min(limit, 100)}
-        if label:
+        if label is not None:
             list_kwargs["labelIds"] = [label]
         request = self.gmail.users().messages().list(**list_kwargs)
 
@@ -582,9 +582,9 @@ class Workspace:
         )
         messages = [fetched[mid] for mid in ids if mid in fetched]
 
-        if label:
+        if label is not None:
             messages = gmail.filter_by_label(messages, label)
-        if term:
+        if term is not None:
             messages = gmail.filter_by_term(messages, term)
 
         return [gmail.summarise(m) for m in messages]

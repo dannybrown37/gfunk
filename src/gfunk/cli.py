@@ -1,17 +1,23 @@
+from __future__ import annotations
+
 import argparse
 import json
 import sys
 import webbrowser
 from collections import defaultdict
-from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, UTC
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any
+from typing import Any, TYPE_CHECKING
 
 from gfunk.browser import open_in_browser
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Generator
+
+    from gfunk.workspace import Workspace
 
 
 COMMAND_GROUPS: list[tuple[str, list[tuple[str, list[str], str]]]] = [
@@ -458,7 +464,7 @@ def _read_single_key() -> str:
     old_settings = termios.tcgetattr(fd)
     try:
         tty.setraw(fd)
-        return sys.stdin.read(1)
+        return str(sys.stdin.read(1))
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
 
@@ -536,7 +542,7 @@ def print_walkthrough(project: str | None) -> None:
     print("\nCreating your own OAuth client — five screens, once per machine:\n")
     for step in walkthrough(project):
         print(f"{step.number}. {step.title}")
-        if step.url:
+        if step.url is not None:
             print(f"     {step.url}")
         for line in step.lines:
             print(f"     {line}")
@@ -562,7 +568,7 @@ def fzf_pick(
     # fzf paints its interface on stderr and reads keys from /dev/tty. Capturing
     # stderr, or launching it with no terminal, gives an invisible picker that
     # silently swallows the session — which reads as a hang, not as a prompt.
-    if not which("fzf") or not sys.stdin.isatty():
+    if which("fzf") is None or not sys.stdin.isatty():
         return None
     args = ["fzf", "--header", header, "--height", "40%", "--reverse"]
     if preview is not None:
@@ -606,7 +612,7 @@ def fzf_pick_multi(
     import subprocess
     from shutil import which
 
-    if not which("fzf") or not sys.stdin.isatty():
+    if which("fzf") is None or not sys.stdin.isatty():
         return []
     args = [
         "fzf",
@@ -953,7 +959,8 @@ def browse(found: list[dict[str, Any]]) -> dict[str, Any] | None:
 def can_browse() -> bool:
     from shutil import which
 
-    return sys.stdin.isatty() and which("fzf") is not None
+    # sys.stdin is typed as possibly-anything (it is None under pythonw).
+    return bool(sys.stdin.isatty()) and which("fzf") is not None
 
 
 UP = "../"
@@ -1053,7 +1060,7 @@ def cmd_snoop(args: argparse.Namespace) -> int:
     return _snoop_walk(workspace, args)
 
 
-def _snoop_target(args: argparse.Namespace, workspace: Any, target: str) -> int:
+def _snoop_target(args: argparse.Namespace, workspace: Workspace, target: str) -> int:
     from gfunk.workspace import DOC_MIME, FOLDER_MIME, SHEET_MIME
 
     with status("Reading file metadata"):
@@ -1085,9 +1092,9 @@ def _snoop_target(args: argparse.Namespace, workspace: Any, target: str) -> int:
     return 1
 
 
-def _snoop_open_picker(workspace: Any) -> int:
+def _snoop_open_picker(workspace: Workspace) -> int:
     file_meta = pick_file(workspace, mime_types=None, header="Pick a file")
-    if not file_meta:
+    if file_meta is None:
         return 0
     open_in_browser(file_meta)
     print(
@@ -1112,7 +1119,7 @@ def _snoop_actions(item: dict[str, Any]) -> list[str]:
 
 
 def _snoop_walk(
-    workspace: Any,
+    workspace: Workspace,
     args: argparse.Namespace,
     *,
     start_id: str = "root",
@@ -1131,7 +1138,7 @@ def _snoop_walk(
     return 0
 
 
-def _snoop_print(workspace: Any, file_meta: dict[str, Any]) -> int:
+def _snoop_print(workspace: Workspace, file_meta: dict[str, Any]) -> int:
     from gfunk.workspace import DOC_MIME, SHEET_MIME
 
     file_id = file_meta["id"]
@@ -1145,7 +1152,7 @@ def _snoop_print(workspace: Any, file_meta: dict[str, Any]) -> int:
 
     if mime == SHEET_MIME:
         tab = pick_range(workspace, file_id)
-        if not tab:
+        if tab is None:
             return 0
         rows = workspace.sample(file_id, tab)
         return emit_table(rows, f"gfunk peep {quote(file_id)} {quote(tab)}")
@@ -1154,7 +1161,7 @@ def _snoop_print(workspace: Any, file_meta: dict[str, Any]) -> int:
     return 1
 
 
-def _snoop_move(workspace: Any, file_meta: dict[str, Any]) -> int:
+def _snoop_move(workspace: Workspace, file_meta: dict[str, Any]) -> int:
     file_id = file_meta["id"]
     name = file_meta.get("name", file_id)
     parents = file_meta.get("parents", [])
@@ -1174,7 +1181,7 @@ def _snoop_move(workspace: Any, file_meta: dict[str, Any]) -> int:
     return 0
 
 
-def _snoop_delete(workspace: Any, file_meta: dict[str, Any]) -> int:
+def _snoop_delete(workspace: Workspace, file_meta: dict[str, Any]) -> int:
     file_id = file_meta["id"]
     name = file_meta.get("name", file_id)
 
@@ -1187,7 +1194,7 @@ def _snoop_delete(workspace: Any, file_meta: dict[str, Any]) -> int:
     return 0
 
 
-def snoop_preview_text(workspace: Any, file_meta: dict[str, Any]) -> str:
+def snoop_preview_text(workspace: Workspace, file_meta: dict[str, Any]) -> str:
     """A fast, non-interactive look at a file — what a preview pane shows."""
     from googleapiclient.errors import HttpError
 
@@ -1215,7 +1222,7 @@ def snoop_preview_text(workspace: Any, file_meta: dict[str, Any]) -> str:
         return f"{name}\n{mime}"
 
 
-def _snoop_peek(workspace: Any, file_meta: dict[str, Any]) -> int:
+def _snoop_peek(workspace: Workspace, file_meta: dict[str, Any]) -> int:
     print(snoop_preview_text(workspace, file_meta))
     return 0
 
@@ -1228,7 +1235,7 @@ SNOOP_MIME_MAP = {
 
 
 def _snoop_doc(
-    args: argparse.Namespace, workspace: Any, file_id: str, name: str
+    args: argparse.Namespace, workspace: Workspace, file_id: str, name: str
 ) -> int:
     fmt = getattr(args, "fmt", None) or "txt"
     export_mime = SNOOP_MIME_MAP[fmt]
@@ -1261,7 +1268,7 @@ def cmd_vibe(args: argparse.Namespace) -> int:
     file_id = args.target
     if not file_id:
         file_id = pick_spreadsheet(workspace)
-        if not file_id:
+        if file_id is None:
             return 0
 
     with status("Reading file metadata"):
@@ -1272,12 +1279,12 @@ def cmd_vibe(args: argparse.Namespace) -> int:
 
 
 def _snoop_sheet(
-    args: argparse.Namespace, workspace: Any, file_id: str, name: str
+    args: argparse.Namespace, workspace: Workspace, file_id: str, name: str
 ) -> int:
     cell_range = args.cell_range
     if not cell_range:
         cell_range = pick_range(workspace, file_id)
-    if not cell_range:
+    if cell_range is None:
         cell_range = prompt_required("Range (e.g. Sheet1 or A1:D50): ", "a range")
 
     with status(f"Reading {name}"):
@@ -1319,7 +1326,7 @@ def _snoop_sheet(
 
 
 def pick_file(
-    workspace: Any,
+    workspace: Workspace,
     *,
     mime_types: set[str] | None = None,
     header: str = "Pick a file",
@@ -1329,16 +1336,16 @@ def pick_file(
         return None
     with status("Loading recent files"):
         files = workspace.recent()
-    if mime_types:
+    if mime_types is not None:
         files = [f for f in files if f.get("mimeType") in mime_types]
     if not files:
         return None
     labels = {f"{f['name']}\t{f['id']}": f for f in files}
     chosen = fzf_pick(list(labels), header, abort_ok=True)
-    return labels[chosen] if chosen else None
+    return None if chosen is None else labels[chosen]
 
 
-def pick_spreadsheet(workspace: Any) -> str | None:
+def pick_spreadsheet(workspace: Workspace) -> str | None:
     """fzf over recent spreadsheets when interactive; None otherwise."""
     if not can_browse():
         return None
@@ -1346,9 +1353,9 @@ def pick_spreadsheet(workspace: Any) -> str | None:
         sheets = workspace.spreadsheets()
     if not sheets:
         return None
-    labels = {_sheet_label(s): s["id"] for s in sheets}
+    labels = {_sheet_label(s): str(s["id"]) for s in sheets}
     chosen = fzf_pick(list(labels), "Pick a spreadsheet", abort_ok=True)
-    return labels[chosen] if chosen else None
+    return None if chosen is None else labels[chosen]
 
 
 _DAYS_THRESHOLD = 30
@@ -1373,7 +1380,7 @@ def _sheet_label(s: dict[str, str]) -> str:
     return name
 
 
-def pick_range(workspace: Any, spreadsheet_id: str) -> str | None:
+def pick_range(workspace: Workspace, spreadsheet_id: str) -> str | None:
     """fzf over sheet tabs; returns 'TabName' or None."""
     if not can_browse():
         return None
@@ -1397,10 +1404,10 @@ def _default_format(mime: str) -> str:
 
 
 def _bounce_as_json(
-    workspace: Any, file_id: str, tab: str | None, output: Path | None
+    workspace: Workspace, file_id: str, tab: str | None, output: Path | None
 ) -> int:
     """Export a sheet as JSON records via the Sheets API (not Drive export)."""
-    if not tab:
+    if tab is None:
         tabs = workspace.sheet_tabs(file_id)
         tab = tabs[0] if tabs else "Sheet1"
     rows = workspace.sample(file_id, tab)
@@ -1459,10 +1466,10 @@ def cmd_bounce(args: argparse.Namespace) -> int:
 
     if not file_id:
         file_meta = pick_file(workspace)
-        if not file_meta:
+        if file_meta is None:
             return 0
 
-    if file_meta:
+    if file_meta is not None:
         file_id = file_meta["id"]
     else:
         with status("Reading file metadata"):
@@ -1473,7 +1480,7 @@ def cmd_bounce(args: argparse.Namespace) -> int:
     fmt = args.fmt or _default_format(mime)
 
     if fmt == "json" and mime == SHEET_MIME:
-        rc = _bounce_as_json(workspace, file_id, args.tab, args.output)
+        rc = _bounce_as_json(workspace, file_id, args.tab or None, args.output)
         replay = f"gfunk bounce {quote(file_id)} --format json"
         if args.output:
             replay += f" -o {quote(str(args.output))}"
@@ -1525,7 +1532,10 @@ def _mothership_install(args: argparse.Namespace) -> int:
         paths = uninstall(root, client=args.client, global_scope=args.global_scope)
     else:
         paths = install(
-            root, client=args.client, global_scope=args.global_scope, tools=args.tools
+            root,
+            client=args.client,
+            global_scope=args.global_scope,
+            tools=args.tools or None,
         )
     verb = "Removed from" if args.uninstall else "Installed to"
     if not paths:
@@ -1560,7 +1570,7 @@ def _mothership_serve(*, tools: set[str] | None = None) -> int:
 
 def _resolve_folders(
     files: list[dict[str, Any]],
-    workspace: Any,
+    workspace: Workspace,
 ) -> tuple[dict[str, str], dict[str, str]]:
     parent_ids: set[str] = set()
     file_parents: dict[str, str] = {}
@@ -1593,7 +1603,7 @@ def cmd_regulate(args: argparse.Namespace) -> int:
     if args.json:
         for row in rows:
             pid = file_parents.get(row["id"])
-            row["folder"] = folder_names.get(pid, "") if pid else ""
+            row["folder"] = "" if pid is None else folder_names.get(pid, "")
         return emit(rows, f"gfunk regulate --limit {args.limit} --json")
 
     if not rows:
@@ -1603,7 +1613,7 @@ def cmd_regulate(args: argparse.Namespace) -> int:
     for row in rows:
         label = EXPOSURE_LABELS.get(str(row["exposure"]), str(row["exposure"]))
         pid = file_parents.get(row["id"])
-        folder = folder_names.get(pid, "") if pid else ""
+        folder = "" if pid is None else folder_names.get(pid, "")
         row["folder"] = folder
         row["path"] = f"{folder}/{row['name']}" if folder else row["name"]
         print(f"{label}  {row['path']}")
@@ -1623,7 +1633,7 @@ def cmd_regulate(args: argparse.Namespace) -> int:
     return 0
 
 
-def regulate_pick(rows: list[dict[str, Any]], workspace: Any) -> None:
+def regulate_pick(rows: list[dict[str, Any]], workspace: Workspace) -> None:
     """Open and Delete happen inside the TUI; other actions come back here unhandled."""
     from gfunk.regulate_tui import RegulateApp
 
@@ -1636,7 +1646,7 @@ def regulate_pick(rows: list[dict[str, Any]], workspace: Any) -> None:
 
 
 def _dubs_rows(
-    files: list[dict[str, Any]], workspace: Any
+    files: list[dict[str, Any]], workspace: Workspace
 ) -> tuple[list[list[dict[str, Any]]], list[list[dict[str, Any]]]]:
     from gfunk.dubs import (
         find_exact_duplicates,
@@ -1660,7 +1670,7 @@ def _dubs_rows(
 
     def with_path(f: dict[str, Any]) -> dict[str, Any]:
         pid = file_parents.get(f["id"])
-        folder = folder_paths.get(pid, "") if pid else ""
+        folder = "" if pid is None else folder_paths.get(pid, "")
         path = f"{folder}/{f['name']}" if folder else f["name"]
         return {**f, "folder": folder, "path": path}
 
@@ -1736,7 +1746,7 @@ def cmd_dubs(args: argparse.Namespace) -> int:
 def dubs_pick(
     exact: list[list[dict[str, Any]]],
     possible: list[list[dict[str, Any]]],
-    workspace: Any,
+    workspace: Workspace,
 ) -> None:
     from gfunk.dubs import flatten_groups
     from gfunk.dubs_tui import DubsApp
@@ -1760,7 +1770,7 @@ def cmd_holla(args: argparse.Namespace) -> int:
 
     with status(f"Reading up to {args.limit} messages"):
         messages = workspace.gmail_messages(
-            label=args.label, term=args.term, limit=args.limit
+            label=args.label or None, term=args.term or None, limit=args.limit
         )
 
     replay = "gfunk holla"
@@ -1786,7 +1796,9 @@ def cmd_holla(args: argparse.Namespace) -> int:
 SELECT_HERE = ">> Move here <<"
 
 
-def pick_destination(workspace: Any, start: str = "root") -> tuple[str, str] | None:
+def pick_destination(
+    workspace: Workspace, start: str = "root"
+) -> tuple[str, str] | None:
     """Snoop-style folder navigation; returns (folder_id, folder_name) or None."""
     stack: list[tuple[str, str]] = [(start, "My Drive" if start == "root" else start)]
 

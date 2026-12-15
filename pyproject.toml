@@ -47,3 +47,6 @@ update_changelog_on_bump = true
 
 [tool.ty.src]
 include = ["src", "tests"]
+
+[tool.ty.rules]
+all = "error"

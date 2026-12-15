@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 import webbrowser
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
@@ -129,6 +129,7 @@ class FolderBrowseScreen(ModalScreen[str | None]):
         self._folder_id = start
         self._stack: list[str] = []
 
+    @override
     def compose(self) -> ComposeResult:
         yield ListView()
 
@@ -191,6 +192,7 @@ class ConfirmTrashScreen(ModalScreen[bool]):
         super().__init__()
         self._subject = subject
 
+    @override
     def compose(self) -> ComposeResult:
         yield Static(f"Trash '{self._subject}'? Recoverable for 30 days. [y/n]")
         yield Footer()
@@ -213,6 +215,7 @@ class ConfirmDeleteLabelScreen(ModalScreen[bool]):
         super().__init__()
         self._name = name
 
+    @override
     def compose(self) -> ComposeResult:
         yield Static(f"Delete empty label '{self._name}'? Not recoverable. [y/n]")
         yield Footer()
@@ -236,6 +239,7 @@ class ConfirmArchiveLabelScreen(ModalScreen[bool]):
         self._name = name
         self._count = count
 
+    @override
     def compose(self) -> ComposeResult:
         yield Static(
             f"Archive all {self._count} messages in '{self._name}' to Drive? [y/n]"
@@ -256,6 +260,7 @@ class BusyScreen(ModalScreen[None]):
         super().__init__()
         self._message = message
 
+    @override
     def compose(self) -> ComposeResult:
         yield Vertical(Static(self._message), LoadingIndicator())
 
@@ -318,6 +323,7 @@ class HollaApp(App[None]):
         self._preview_cache: dict[str, str] = {}
         self._preview_timer: Timer | None = None
 
+    @override
     def compose(self) -> ComposeResult:
         yield Header()
         with Vertical():
@@ -547,7 +553,7 @@ class HollaApp(App[None]):
         message_id = str(message["id"])
 
         def handle_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
-            if not confirmed:
+            if confirmed is not True:
                 return
             self._workspace.gmail_trash_message(message_id)
             self._messages = [m for m in self._messages if str(m["id"]) != message_id]
@@ -579,7 +585,7 @@ class HollaApp(App[None]):
         label_id = label["id"]
 
         def handle_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
-            if not confirmed:
+            if confirmed is not True:
                 return
             self._workspace.gmail_delete_label(label_id)
             self._labels = [item for item in self._labels if item["id"] != label_id]
@@ -630,7 +636,7 @@ class HollaApp(App[None]):
             return
 
         def handle_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
-            if not confirmed:
+            if confirmed is not True:
                 return
             self._run_archive(
                 f"Archiving '{label['name']}'…",

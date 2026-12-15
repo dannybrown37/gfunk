@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import ClassVar, override
 
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
@@ -42,6 +42,7 @@ class VibeApp(App[None]):
         self._all_rows = rows
         self._title = title
 
+    @override
     def compose(self) -> ComposeResult:
         yield Header()
         yield Input(placeholder="Type to filter rows…", id="search")

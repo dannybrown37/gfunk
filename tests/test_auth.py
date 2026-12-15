@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+from google.oauth2.credentials import Credentials
 
 from gfunk import auth
 from gfunk.auth import SCOPES, MissingClientSecretsError, get_down
@@ -19,7 +20,7 @@ def client_secrets(tmp_path: Path) -> Path:
 
 
 def fake_creds(*, valid: bool = True, expired: bool = False) -> MagicMock:
-    creds = MagicMock()
+    creds = MagicMock(spec=Credentials)
     creds.valid = valid
     creds.expired = expired
     creds.refresh_token = "refresh"
@@ -48,6 +49,24 @@ def test_first_run_completes_flow_and_caches_token(
 
     from_file.assert_called_once_with(str(client_secrets), SCOPES)
     assert json.loads(token_path.read_text()) == {"token": "cached", "scopes": SCOPES}
+
+
+def test_flow_returning_non_user_credentials_is_refused_before_caching(
+    client_secrets: Path, tmp_path: Path
+) -> None:
+    token_path = tmp_path / "token.json"
+    flow = MagicMock()
+    flow.run_local_server.return_value = object()
+
+    with (
+        patch(
+            "gfunk.auth.InstalledAppFlow.from_client_secrets_file", return_value=flow
+        ),
+        pytest.raises(TypeError, match="OAuth user credentials"),
+    ):
+        get_down(client_secrets=client_secrets, token_path=token_path)
+
+    assert not token_path.exists()
 
 
 def test_scopes_include_sheets_drive_script_processes_projects_and_gmail() -> None:

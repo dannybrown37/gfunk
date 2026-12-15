@@ -1,5 +1,6 @@
 import asyncio
 from collections.abc import Callable
+from typing import override
 from unittest.mock import MagicMock, call, patch
 
 import pytest
@@ -273,6 +274,7 @@ class _ScreenHost(App[None]):
         self._screen = screen
         self._callback = callback
 
+    @override
     def compose(self) -> ComposeResult:
         return iter(())
 
@@ -440,7 +442,7 @@ def test_s_sorts_messages_by_size_descending() -> None:
 
 
 def test_preview_is_not_fetched_until_debounce_elapses() -> None:
-    async def run() -> tuple[int, int]:
+    async def run() -> None:
         ws = MagicMock()
         ws.gmail_messages.return_value = [MSG_1, MSG_2]
         ws.gmail_preview.return_value = "body text"
@@ -449,14 +451,11 @@ def test_preview_is_not_fetched_until_debounce_elapses() -> None:
             await pilot.pause()
             await pilot.press("enter")
             await pilot.pause()
-            calls_immediately = ws.gmail_preview.call_count
+            ws.gmail_preview.assert_not_called()
             await pilot.pause(0.5)
-            calls_after_debounce = ws.gmail_preview.call_count
-            return calls_immediately, calls_after_debounce
+            ws.gmail_preview.assert_called_once()
 
-    immediately, after_debounce = asyncio.run(run())
-    assert immediately == 0
-    assert after_debounce == 1
+    asyncio.run(run())
 
 
 def test_preview_fetches_only_the_final_highlighted_message_after_rapid_moves() -> None:

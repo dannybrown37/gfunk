@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import sys
 from contextlib import suppress
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, override
 
 from textual.app import App, ComposeResult
 from textual.css.query import NoMatches
@@ -70,9 +70,8 @@ MIME_CSS = """
 
 
 def _css_class_for_mime(mime: str) -> str | None:
-    cls = MIME_CSS_CLASSES.get(mime)
-    if cls:
-        return cls
+    if mime in MIME_CSS_CLASSES:
+        return MIME_CSS_CLASSES[mime]
     for prefix, css_cls in PREFIX_CSS_CLASSES:
         if mime.startswith(prefix):
             return css_cls
@@ -111,7 +110,7 @@ class FileRowItem(ListItem):
         self.item = item
         if item is not None:
             css_cls = _css_class_for_mime(item.get("mimeType", ""))
-            if css_cls:
+            if css_cls is not None:
                 self.add_class(css_cls)
 
 
@@ -142,6 +141,7 @@ class FolderPickScreen(ModalScreen[str | None]):
         self._folder_id = start
         self._stack: list[str] = []
 
+    @override
     def compose(self) -> ComposeResult:
         yield ListView()
 
@@ -200,6 +200,7 @@ class ConfirmTrashScreen(ModalScreen[bool]):
         super().__init__()
         self._name = name
 
+    @override
     def compose(self) -> ComposeResult:
         yield Static(f"Trash '{self._name}'? Recoverable for 30 days. [y/n]")
         yield Footer()
@@ -225,6 +226,7 @@ class ActionMenuScreen(ModalScreen[str | None]):
         self._name = name
         self._actions = actions
 
+    @override
     def compose(self) -> ComposeResult:
         yield ListView(*[FileRowItem(action, None) for action in self._actions])
         yield Footer()
@@ -316,6 +318,7 @@ class SnoopApp(App[None]):
         self._preview_cache: dict[str, str] = {}
         self._view_mode: str = "home"
 
+    @override
     def compose(self) -> ComposeResult:
         yield Header()
         with Horizontal(id="body"):
@@ -552,7 +555,7 @@ class SnoopApp(App[None]):
         name = item.get("name", item["id"])
 
         def handle_confirm(confirmed: bool | None) -> None:  # noqa: FBT001
-            if not confirmed:
+            if confirmed is not True:
                 return
             self._workspace.trash(item["id"])
             self.notify(f"Trashed {name} (recoverable from Drive's trash)")

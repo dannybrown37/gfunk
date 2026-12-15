@@ -93,7 +93,8 @@ def group_rows(
     order: list[GroupKey] = []
     groups: dict[GroupKey, list[dict[str, Any]]] = {}
     for row in rows:
-        key: GroupKey = row["group_key"]
+        kind, index = row["group_key"]
+        key: GroupKey = (str(kind), int(index))
         if key not in groups:
             order.append(key)
             groups[key] = []

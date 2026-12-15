@@ -1,4 +1,5 @@
 import asyncio
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -17,7 +18,7 @@ A2 = {
 }
 
 
-def rows() -> list[dict[str, object]]:
+def rows() -> list[dict[str, Any]]:
     return flatten_groups([[A1, A2]], [])
 
 
@@ -97,8 +98,9 @@ def test_capital_o_opens_the_highlighted_row_without_exiting() -> None:
 
 
 def test_capital_d_trashes_the_row_after_pressing_y() -> None:
-    async def run() -> tuple[bool, int]:
-        ws = MagicMock()
+    ws = MagicMock()
+
+    async def run() -> int:
         app = DubsApp(rows(), workspace=ws)
         async with app.run_test() as pilot:
             await pilot.pause()
@@ -106,17 +108,18 @@ def test_capital_d_trashes_the_row_after_pressing_y() -> None:
             await pilot.pause()
             await pilot.press("y")
             await pilot.pause()
-            return ws.trash.called, len(app.query_one(ListView).query(RowItem))
+            return len(app.query_one(ListView).query(RowItem))
 
-    trashed, row_count = asyncio.run(run())
-    assert trashed is True
+    row_count = asyncio.run(run())
+    ws.trash.assert_called()
     # The one remaining copy is no longer a duplicate, so the group vanishes.
     assert row_count == 0
 
 
 def test_capital_d_cancelled_leaves_the_row() -> None:
-    async def run() -> tuple[bool, int]:
-        ws = MagicMock()
+    ws = MagicMock()
+
+    async def run() -> int:
         app = DubsApp(rows(), workspace=ws)
         async with app.run_test() as pilot:
             await pilot.pause()
@@ -124,16 +127,17 @@ def test_capital_d_cancelled_leaves_the_row() -> None:
             await pilot.pause()
             await pilot.press("escape")
             await pilot.pause()
-            return ws.trash.called, len(app.query_one(ListView).query(RowItem))
+            return len(app.query_one(ListView).query(RowItem))
 
-    trashed, row_count = asyncio.run(run())
-    assert trashed is False
+    row_count = asyncio.run(run())
+    ws.trash.assert_not_called()
     assert row_count == 2
 
 
 def test_capital_k_keeps_the_row_and_trashes_the_rest_of_the_group() -> None:
-    async def run() -> tuple[list[object], int]:
-        ws = MagicMock()
+    ws = MagicMock()
+
+    async def run() -> int:
         third = {"id": "a3", "name": "report (2).pdf", "path": "x", "size": "100"}
         big_group = flatten_groups([[A1, A2, third]], [])
         app = DubsApp(big_group, workspace=ws)
@@ -143,11 +147,10 @@ def test_capital_k_keeps_the_row_and_trashes_the_rest_of_the_group() -> None:
             await pilot.pause()
             await pilot.press("y")
             await pilot.pause()
-            trashed_ids = [call.args[0] for call in ws.trash.call_args_list]
-            return trashed_ids, len(app.query_one(ListView).query(RowItem))
+            return len(app.query_one(ListView).query(RowItem))
 
-    trashed_ids, row_count = asyncio.run(run())
-    assert set(trashed_ids) == {"a2", "a3"}
+    row_count = asyncio.run(run())
+    assert {call.args[0] for call in ws.trash.call_args_list} == {"a2", "a3"}
     assert row_count == 0
 
 

@@ -93,7 +93,7 @@ def project_of(path: Path) -> str | None:
 
 
 def console_urls(project: str | None) -> dict[str, str]:
-    suffix = f"?project={project}" if project else ""
+    suffix = "" if project is None else f"?project={project}"
     return {name: url + suffix for name, url in _URLS.items()}
 
 
