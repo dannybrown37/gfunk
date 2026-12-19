@@ -20,7 +20,8 @@ uv run gfunk --version        # smoke test
 - **Auth:** Google OAuth2 Desktop flow, token cached at ~/.config/gfunk/
 - **Cache:** SQLite at ~/.local/share/gfunk/cache.db
 - **Linting:** ruff (strict rule set in .ruff.toml), ty (every rule at error)
-- **Tests:** pytest + pytest-xdist (`-n 6`)
+- **Tests:** pytest + pytest-xdist (`-n 6`). `just test` and CI fail below the line-coverage
+  floor (`fail_under` in pyproject.toml). Raise the floor, never lower it.
 
 ## Layout
 
