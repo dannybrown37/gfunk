@@ -38,6 +38,16 @@ filterwarnings = [
     "ignore::ResourceWarning:importlib.metadata",
 ]
 
+[tool.coverage.run]
+# Named folders, not ".": coverage skips untested files in a subfolder without __init__.py.
+source = ["src/gfunk", "scripts"]
+
+[tool.coverage.report]
+# Line-coverage floor: the measured number, rounded down. Raise it, never lower it.
+fail_under = 88
+# With the default precision of 0, 87.5 rounds up to 88 and passes.
+precision = 2
+
 [tool.commitizen]
 name = "cz_conventional_commits"
 version_provider = "pep621"

@@ -41,6 +41,7 @@ jobs:
       - name: Type-check
         run: uv run --with ty ty check
 
+      # Fails if line coverage drops below the floor in pyproject.toml.
       - name: Test
         run: uv run pytest -q --cov --cov-report json
 
