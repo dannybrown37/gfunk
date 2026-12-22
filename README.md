@@ -340,6 +340,7 @@ gfunk/
 |   |-- test_cli_mount_up.py
 |   |-- test_cli_peep.py
 |   |-- test_cli_peep_open.py
+|   |-- test_cli_pickers.py
 |   |-- test_cli_regulate.py
 |   |-- test_cli_sample.py
 |   |-- test_cli_snoop_delete.py
@@ -365,6 +366,8 @@ gfunk/
 |   |-- test_regulate_tui.py
 |   |-- test_release.py
 |   |-- test_snoop_tui.py
+|   |-- test_snoop_tui_actions.py
+|   |-- test_tui_keys.py
 |   |-- test_vibe_tui.py
 |   |-- test_workspace.py
 |   |-- test_workspace_gmail.py

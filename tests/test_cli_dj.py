@@ -220,3 +220,36 @@ def test_dj_fzf_picker_my_projects_opens_home() -> None:
 
     assert rc == 0
     opened.assert_called_once_with("https://script.google.com/home")
+
+
+@pytest.fixture
+def ws(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    fake = MagicMock()
+    monkeypatch.setattr("gfunk.workspace.Workspace.connect", lambda: fake)
+    return fake
+
+
+def test_dj_runs_as_json(ws: MagicMock, capsys: pytest.CaptureFixture[str]) -> None:
+    ws.processes.return_value = [{"functionName": "sync"}]
+    assert cmd_dj(dj_args(page="runs", json=True)) == 0
+    assert '"functionName": "sync"' in capsys.readouterr().out
+
+
+def test_dj_pull_of_an_empty_project_writes_nothing(
+    ws: MagicMock, tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    ws.script_content.return_value = []
+    out = tmp_path / "src"
+    assert cmd_dj(dj_args(page="pull", script_id="s1", out=out)) == 0
+    assert not out.exists()
+    assert "no source files" in capsys.readouterr().err
+
+
+def test_dj_push_of_a_folder_with_no_source_is_refused(
+    ws: MagicMock, tmp_path: pathlib.Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "notes.md").write_text("not a script")
+    args = dj_args(page="push", script_id="s1", directory=tmp_path, yes=True)
+    assert cmd_dj(args) == 1
+    assert "no script source files" in capsys.readouterr().err
+    ws.update_script_content.assert_not_called()

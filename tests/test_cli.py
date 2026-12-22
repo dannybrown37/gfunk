@@ -1,5 +1,6 @@
 import argparse
 import json
+import runpy
 import subprocess
 import sys
 from importlib.metadata import version
@@ -314,3 +315,13 @@ def test_regulate_is_a_registered_verb_with_a_handler() -> None:
     from gfunk.cli import COMMANDS
 
     assert "regulate" in COMMANDS
+
+
+def test_python_dash_m_runs_the_cli(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.argv", ["gfunk", "--version"])
+    with pytest.raises(SystemExit) as stopped:
+        runpy.run_module("gfunk", run_name="__main__")
+    assert stopped.value.code == 0
+    assert version("gfunk") in capsys.readouterr().out

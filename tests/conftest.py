@@ -115,3 +115,8 @@ def build_sheets(values: list[list[str]]) -> MagicMock:
 @pytest.fixture
 def cache(tmp_path: Path) -> Cache:
     return Cache(tmp_path / "cache.db")
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
