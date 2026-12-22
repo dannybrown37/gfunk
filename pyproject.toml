@@ -44,8 +44,8 @@ source = ["src/gfunk", "scripts"]
 
 [tool.coverage.report]
 # Line-coverage floor: the measured number, rounded down. Raise it, never lower it.
-fail_under = 88
-# With the default precision of 0, 87.5 rounds up to 88 and passes.
+fail_under = 96
+# With the default precision of 0, 95.5 rounds up to 96 and passes.
 precision = 2
 
 [tool.commitizen]

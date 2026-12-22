@@ -1,12 +1,14 @@
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 from conftest import build_drive, build_sheets
 
 from gfunk.cache import Cache
-from gfunk.workspace import FOLDER_MIME, Workspace, rows_to_dicts
+from gfunk.workspace import FOLDER_MIME, SHEET_MIME, Workspace, rows_to_dicts
 
 
 def test_rows_to_dicts_uses_the_header_row() -> None:
@@ -422,4 +424,72 @@ def test_grind_reaches_backwards_when_since_days_is_set(cache: Cache) -> None:
     assert span.days == 14
     assert datetime.fromisoformat(kwargs["timeMin"]) < datetime.now(
         datetime.fromisoformat(kwargs["timeMin"]).tzinfo
+    )
+
+
+FileLister = Callable[[Workspace], list[dict[str, Any]]]
+
+
+@pytest.mark.parametrize(
+    ("lister", "order", "query"),
+    [
+        (lambda ws: ws.largest(limit=1), "quotaBytesUsed desc", "'me' in owners"),
+        (lambda ws: ws.spreadsheets(limit=1), "modifiedTime desc", SHEET_MIME),
+    ],
+    ids=["largest", "spreadsheets"],
+)
+def test_pickers_ask_drive_to_sort_and_trim(
+    cache: Cache, lister: FileLister, order: str, query: str
+) -> None:
+    drive = build_drive([{"files": [{"id": "a"}, {"id": "b"}]}])
+    found = lister(Workspace(drive=drive, sheets=MagicMock(), cache=cache))
+    assert found == [{"id": "a"}]
+    kwargs = drive.files.return_value.list.call_args.kwargs
+    assert kwargs["orderBy"] == order
+    assert query in kwargs["q"]
+    assert "trashed = false" in kwargs["q"]
+
+
+def test_sheet_tabs_lists_titles_in_order(cache: Cache) -> None:
+    sheets = MagicMock()
+    get = sheets.spreadsheets.return_value.get
+    get.return_value.execute.return_value = {
+        "sheets": [{"properties": {"title": "Q1"}}, {"properties": {"title": "Q2"}}]
+    }
+    ws = Workspace(drive=MagicMock(), sheets=sheets, cache=cache)
+    assert ws.sheet_tabs("s1") == ["Q1", "Q2"]
+    assert get.call_args.kwargs["spreadsheetId"] == "s1"
+
+
+def test_upload_sends_the_file_to_the_chosen_folder(
+    cache: Cache, tmp_path: Path
+) -> None:
+    drive = MagicMock()
+    create = drive.files.return_value.create
+    create.return_value.execute.return_value = {"id": "new"}
+    path = tmp_path / "report.txt"
+    path.write_text("the contents")
+
+    ws = Workspace(drive=drive, sheets=MagicMock(), cache=cache)
+    assert ws.upload(path, parent="folder") == {"id": "new"}
+
+    kwargs = create.call_args.kwargs
+    assert kwargs["body"] == {"name": "report.txt", "parents": ["folder"]}
+    media = kwargs["media_body"]
+    assert media.getbytes(0, media.size()) == b"the contents"
+
+
+def test_revoke_and_export_address_the_right_file(cache: Cache) -> None:
+    drive = MagicMock()
+    drive.files.return_value.export.return_value.execute.return_value = b"text"
+    ws = Workspace(drive=drive, sheets=MagicMock(), cache=cache)
+
+    ws.revoke("f1", "perm")
+    delete = drive.permissions.return_value.delete
+    delete.assert_called_once_with(fileId="f1", permissionId="perm")
+    delete.return_value.execute.assert_called_once_with()
+
+    assert ws.export("f1", "text/plain") == b"text"
+    drive.files.return_value.export.assert_called_once_with(
+        fileId="f1", mimeType="text/plain"
     )
